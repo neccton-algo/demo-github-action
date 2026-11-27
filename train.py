@@ -55,7 +55,7 @@ def loss_function_DINCAE(xout,xtrue):
     return cost
 
 
-def train(model,dataset_train,nepochs,
+def train(model,dataset_train,sampler_train,nepochs,
           train_loss_function = loss_function_MSE,
           npast = 7,
           device = torch.device('cpu'),
@@ -64,8 +64,13 @@ def train(model,dataset_train,nepochs,
 
 
     training_loader = torch.utils.data.DataLoader(
-        dataset_train, batch_size=batchsize, shuffle=True)
-    model = model.to(device=device)
+        dataset_train, batch_size=batchsize,
+        sampler=sampler_train,
+        #shuffle=True
+        #pin_memory=True,
+        drop_last=True,
+    )
+    #model = model.to(device=device)
 
     # Test data loader
     xin,xtrue = next(iter(training_loader))
@@ -85,6 +90,9 @@ def train(model,dataset_train,nepochs,
         running_loss = 0.
 
         for (i,(xin,xtrue)) in enumerate(training_loader):
+            xin = xin.to(device, non_blocking=True)
+            xtrue = xtrue.to(device, non_blocking=True)
+
             optimizer.zero_grad()
             xout = model(xin)
             loss = train_loss_function(xout,xtrue)
